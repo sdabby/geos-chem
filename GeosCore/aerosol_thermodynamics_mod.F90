@@ -642,7 +642,8 @@ CONTAINS
 
              ! Total Na+ (30.61% by weight of seasalt) [mole/m3]
              ! increase to account for all cations, xnw 11/26/17
-             TNA = Spc(id_SALA)%Conc(I,J,L) * 0.397_fp * 1.0e+3_fp           &
+             ! 09.20.24 change 0.397 to 0.3061 because adding Ca, K, Mg
+             TNA = Spc(id_SALA)%Conc(I,J,L) * 0.3061_fp * 1.0e+3_fp           &
                    * AlkR / ( 23.0_fp  * VOL  )
 
              ! Total Cl- (55.04% by weight of seasalt) [mole/m3]
@@ -654,8 +655,8 @@ CONTAINS
              ACL = Spc(id_SALACL)%Conc(I,J,L) * 1.0e+3_fp * AlkR /           &
                    ( 35.45_fp  * VOL  )
           ELSE
-
-             TNA = Spc(id_SALC)%Conc(I,J,L) * 0.378_fp * 1.0e+3_fp           &
+             ! 09.20.24 change 0.378 to 0.3061 because adding Ca, K, Mg
+             TNA = Spc(id_SALC)%Conc(I,J,L) * 0.3061_fp * 1.0e+3_fp           &
                    * AlkR / ( 23.0_fp  * VOL  )
              ACL = Spc(id_SALCCL)%Conc(I,J,L) * 1.0e+3_fp * AlkR /           &
                    ( 35.45_fp  * VOL  )
@@ -679,18 +680,48 @@ CONTAINS
           ! and dust, then ISORROPIA II ISRP4F routines must be debugged.
           ! (hotp, bmy, 2/1/10)
           ! This still applies in HETP (ewl, 4/22/2024)
+          ! Total Ca2+
+          IF ( N ==1 ) THEN          
+             ! Total Ca2+ (1.16% by weight of seasalt) [mole/m3]
+             TCA      = Spc(id_SALA)%Conc(I,J,L) * 0.0116e+0_fp * 1.d3 * AlkR /( 40.08e+0_fp  * VOL  )
+          ELSE 
+             ! Total Ca2+ (1.16% by weight of seasalt) [mole/m3]
+             TCA      = Spc(id_SALC)%Conc(I,J,L) * 0.0116e+0_fp * 1.d3 * AlkR /( 40.08e+0_fp  * VOL  )
+          ENDIF
+
+          ! Total K+       
+          IF ( N ==1 ) THEN   
+             ! Total K+   (1.1% by weight of seasalt)  [mole/m3]
+             TK       = Spc(id_SALA)%Conc(I,J,L) * 0.0110e+0_fp * 1.d3 * AlkR /( 39.102e+0_fp * VOL  )
+          ELSE
+             TK       = Spc(id_SALC)%Conc(I,J,L) * 0.0110e+0_fp * 1.d3 * AlkR /( 39.102e+0_fp * VOL  )
+          ENDIF
+
+          ! Total K+       
+          IF ( N ==1 ) THEN  
+             ! Total Mg+  (3.69% by weight of seasalt) [mole/m3]
+             TMG      = Spc(id_SALA)%Conc(I,J,L) * 0.0369e+0_fp * 1.d3 * AlkR /( 24.312e+0_fp * VOL  )
+          ELSE
+             TMG      = Spc(id_SALC)%Conc(I,J,L) * 0.0369e+0_fp * 1.d3 * AlkR /( 24.312e+0_fp * VOL  )
+          ENDIF
+
+          !====================================================================
+          ! BACK-UP orignial code before size-resolved Ca, K, and Mg
+          !====================================================================
+          ! NOTE: As of 11/2007, ISORROPIAII does not conserve mass when Ca,K,Mg
+          ! are non-zero. If you would like to consider Ca, K, Mg from seasalt
+          ! and dust, then ISORROPIA II ISRP4F routines must be debugged.
+          ! (hotp, bmy, 2/1/10)
+          ! This still applies in HETP (ewl, 4/22/2024)
           !
-          ! ! Total Ca2+ (1.16% by weight of seasalt) [mole/m3]
-          ! TCA      = Spc(id_SALA)%Conc(I,J,L) * 0.0116e+0_fp * 1.d3 /
-          !                            ( 40.08e+0_fp  * VOL  )
+          ! Total Ca2+ (1.16% by weight of seasalt) [mole/m3]
+          !TCA      = Spc(id_SALA)%Conc(I,J,L) * 0.0116e+0_fp * 1.d3 /( 40.08e+0_fp  * VOL  )
           !
-          ! ! Total K+   (1.1% by weight of seasalt)  [mole/m3]
-          ! TK       = Spc(id_SALA)%Conc(I,J,L) * 0.0110e+0_fp * 1.d3 /
-          !                            ( 39.102e+0_fp * VOL  )
+          ! Total K+   (1.1% by weight of seasalt)  [mole/m3]
+          !TK       = Spc(id_SALA)%Conc(I,J,L) * 0.0110e+0_fp * 1.d3 /( 39.102e+0_fp * VOL  )
           !
-          ! ! Total Mg+  (3.69% by weight of seasalt) [mole/m3]
-          ! TMG      = Spc(id_SALA)%Conc(I,J,L) * 0.0369e+0_fp * 1.d3 /
-          !                            ( 24.312e+0_fp * VOL  )
+          ! Total Mg+  (3.69% by weight of seasalt) [mole/m3]
+          !TMG      = Spc(id_SALA)%Conc(I,J,L) * 0.0369e+0_fp * 1.d3 /( 24.312e+0_fp * VOL  )
           !====================================================================
           !! Set Ca, K, Mg to zero for time being (hotp, bmy, 2/1/10)
           !TCA      = 0e+0_fp
