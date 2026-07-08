@@ -72,6 +72,7 @@ CONTAINS
     INTEGER,        INTENT(IN)    :: id_SALAAL  !  SALC, and SALCAL species
     INTEGER,        INTENT(IN)    :: id_SALC    !  in the State_Chm%Species
     INTEGER,        INTENT(IN)    :: id_SALCAL  !  object
+!    INTEGER,        INTENT(IN)    :: id_MOPIc   !  object
     TYPE(OptInput), INTENT(IN)    :: Input_Opt  ! Input Options object
     TYPE(ChmState), INTENT(IN)    :: State_Chm  ! Chemistry State object
     TYPE(MetState), INTENT(IN)    :: State_Met  ! Meterology State object
@@ -143,7 +144,8 @@ CONTAINS
     H%HSO4_molal    = State_Chm%IsorropBisulfate(I,J,L)
     H%NO3_molal     = State_Chm%IsorropNitrate(I,J,L,1)
     H%SO4_molal     = State_Chm%IsorropSulfate(I,J,L)
-
+    !H%DOMSALC_conc_SSC   = (State_Chm%Species(id_SALC)%Conc(I,J,L)) * 0.90_dp !90% ratio
+    !H%DOMSALC_conc_SSC   = C(ind_MOPIc)*1e-7_dp !assume equal emission fine and coarse
     ! pH and alkalinity fields
     H%H_plus        = State_Chm%IsorropHplus(I,J,L,1)
     H%pHCloud       = State_Chm%pHCloud(I,J,L)
@@ -171,9 +173,10 @@ CONTAINS
     ! Other fields
     H%gamma_HO2     = Input_Opt%gamma_HO2
 
-    ! Correction factors for HOBr and HOCl removal by SO2 [1]
+    ! Correction factors for HOBr and HOCl removal by SO2 [1] [
     H%fupdateHOBr  = State_Chm%fupdateHOBr(I,J,L)
     H%fupdateHOCl  = State_Chm%fupdateHOCl(I,J,L)
+!    H%fupdateHOI   = State_Chm%fupdateHOI(I,J,L) !ARM] 2024/08/01
 
     ! Aqueous S(IV) in cloudwater
     !
@@ -255,7 +258,7 @@ CONTAINS
 !\\
 !\\
 ! !INTERFACE:
-!
+
   SUBROUTINE Get_Theta_Ice( HNO3, HCl, HBr, H )
 !
 ! !USES:
@@ -267,6 +270,7 @@ CONTAINS
     REAL(dp),       INTENT(IN)    :: HNO3  ! HNO3 conc [molec/cm3]
     REAL(dp),       INTENT(IN)    :: HCl   ! HCl  conc [molec/cm3]
     REAL(dp),       INTENT(IN)    :: HBr   ! HBr  conc [molec/cm3]
+!   REAL(dp),       INTENT(IN)    :: HI    ! HI  conc [molec/cm3] [ARM]
 !
 ! !INPUT/OUTPUT PARAMETERS:
 !
@@ -298,6 +302,10 @@ CONTAINS
     H%HBr_theta = 4.14e-10_dp * ( HBr**0.88_dp )
     H%HBr_theta = MIN( H%HBr_theta, 1.0_dp )
 
+    ! HI [ARM 2024/08/01]
+!    H%HI_theta = 4.14e-10_dp * ( HI**0.88_dp )
+!    H%HI_theta = MIN( H%HI_theta, 1.0_dp )
+
   END SUBROUTINE Get_Theta_Ice
 !EOC
 !------------------------------------------------------------------------------
@@ -307,7 +315,7 @@ CONTAINS
 !
 ! !IROUTINE: Halide_Conc
 !
-! !DESCRIPTION: Initializes halide (Br-, Cl-) concentrations at each
+! !DESCRIPTION: Initializes halide (Br-, Cl-, I-) concentrations at each
 !  grid box for use in heterogeneous chemistry routines.
 !\\
 !\\
@@ -335,13 +343,14 @@ CONTAINS
 !
 ! !LOCAL VARIABLES:
 !
-    REAL(dp) :: Br_conc, Cl_conc, denom, HBr, HCl
+    REAL(dp) :: Br_conc, Cl_conc, I_conc, DOM_conc, denom, HBr, HCl, HI, HDOM
 
     !=======================================================================
     ! Initialization
+    ! [ARM] 2024/08/01 added I to these
     !=======================================================================
 
-    ! Set Br and Cl fields of State_Het to zero
+    ! Set Br, Cl, and I fields of State_Het to zero
     H%Br_conc_CldG   = 0.0_dp
     H%Br_conc_CldA   = 0.0_dp
     H%Br_conc_CldC   = 0.0_dp
@@ -351,23 +360,45 @@ CONTAINS
     H%Cl_conc_CldG   = 0.0_dp
     H%Cl_conc_CldA   = 0.0_dp
     H%Cl_conc_CldC   = 0.0_dp
+    H%I_conc_CldG    = 0.0_dp
+    H%I_conc_CldA    = 0.0_dp
+    H%I_conc_CldC    = 0.0_dp
+    H%DOM_conc_CldA    = 0.0_dp
+    H%DOM_conc_CldC    = 0.0_dp
+    H%Br_conc_SSA    = 0.0_dp
+    H%Br_conc_SSC    = 0.0_dp
+    H%Cl_conc_SSA    = 0.0_dp
+    H%Cl_conc_SSC    = 0.0_dp
+    H%I_conc_SSA     = 0.0_dp
+    H%I_conc_SSC     = 0.0_dp
+    H%DOM_conc_SSA   = 0.0_dp
+    H%DOM_conc_SSC   = 0.0_dp
+    H%DOMSALC_conc_SSC   = 0.0_dp
     H%frac_Br_CldA   = 0.0_dp
     H%frac_Br_CldC   = 0.0_dp
     H%frac_Br_CldG   = 0.0_dp
     H%frac_Cl_CldA   = 0.0_dp
     H%frac_Cl_CldC   = 0.0_dp
     H%frac_Cl_CldG   = 0.0_dp
+    H%frac_I_CldA    = 0.0_dp
+    H%frac_I_CldC    = 0.0_dp
+    H%frac_I_CldG    = 0.0_dp
+    H%frac_DOM_CldA  = 0.0_dp
+    H%frac_DOM_CldC  = 0.0_dp
+
 
     !=======================================================================
     ! Get halide conc's in cloud (gas-phase, fine & coarse sea salt)
     !=======================================================================
 
-    ! Br- and Cl- grid-box concentrations
+    ! Br-, Cl-, and I grid-box concentrations
     HBr = C(ind_HBr) + ( C(ind_BrSALA) * 0.7_dp ) + C(ind_BrSALC)
     HCl = C(ind_HCl) + ( C(ind_SALACL) * 0.7_dp ) + C(ind_SALCCL)
+    HI  = C(ind_HI)  + ( C(ind_AERIA) * 0.7_dp ) + C(ind_AERIC)
+    !HDOM =  (C(ind_MOPI) * 0.7_dp ) + (C(ind_SALC)*0.1_dp)
 
-    ! Get overall Br- and Cl- grid box concentrations in cloud
-    CALL Get_Halide_CldConc( H, HBr, HCl, Br_conc, Cl_conc )
+    ! Get overall Br-, Cl-,I- grid box concentrations in cloud
+    CALL Get_Halide_CldConc( H, HBr, HCl, HI, Br_conc, Cl_conc , I_conc)
 
     ! Split Br- into gas-phase (G), fine sea salt (A), coarse sea salt (C)
     ! Avoid div-by-zero (all three expressions use the same denominator)
@@ -387,9 +418,35 @@ CONTAINS
        H%Cl_conc_CldC = ( Cl_conc * C(ind_SALCCL)          ) / denom
     ENDIF
 
-    ! Total Br- and Cl- in cloud
+    ! Split I- into gas-phase (G), fine sea salt (A), coarse sea salt (C)
+    ! Avoid div-by-zero (all three expressions use the same denominator)
+    ! [ARM] 2024/08/01 added I here
+    denom = C(ind_HI) + ( C(ind_AERIA) * 0.7_dp ) + C(ind_AERIC)
+    IF ( denom > 0.0_dp ) THEN
+       H%I_conc_CldG = ( I_conc * C(ind_HI   )          ) / denom
+       H%I_conc_CldA = ( I_conc * C(ind_AERIA) * 0.7_dp ) / denom
+       H%I_conc_CldC = ( I_conc * C(ind_AERIC)          ) / denom
+    ENDIF
+
+    ! Split DOM into fine mode (A), coarse mode (C)
+    ! Avoid div-by-zero (all three expressions use the same denominator)
+    ! 0.7_dp assume 70% of fine mode particles make it into clouds
+    !1 umol DOM can form SOI per mol MOPI
+    ! assume coarse mode DOMSALC is 10% of SALC concentration, calculated above
+    ! A.Moon 
+    denom = ( C(ind_MOPI) * 0.7_dp) + (C(ind_MOPIc))
+    IF ( denom > 0.0_dp ) THEN
+       H%DOM_conc_CldA = (  (C(ind_MOPI)) * 0.7_dp ) / denom 
+       H%DOM_conc_CldC = (  C(ind_MOPIc)) / denom  !H%DOMSALC_conc_SSC 
+
+    ENDIF
+
+
+    ! Total Br-, Cl-, and I- in cloud
     H%Br_conc_Cld = H%Br_conc_CldA + H%Br_conc_CldC + H%Br_conc_CldG
     H%Cl_conc_Cld = H%Cl_conc_CldA + H%Cl_conc_CldC + H%Cl_conc_CldG
+    H%I_conc_Cld  = H%I_conc_CldA + H%I_conc_CldC + H%I_conc_CldG
+    H%DOM_conc_Cld  = H%DOM_conc_CldA + H%DOM_conc_CldC
 
     ! Fractions of Br- in each of the CldA, CldG, CldC paths
     IF ( H%Br_Conc_Cld > 0.0_dp ) THEN
@@ -398,11 +455,26 @@ CONTAINS
        H%frac_Br_CldG = H%Br_conc_CldG / H%Br_conc_Cld
     ENDIF
 
-    ! Branching ratios for Br- in each of the CldA, CldG, CldC paths
+    ! Branching ratios for Cl- in each of the CldA, CldG, CldC paths
     IF ( H%Cl_Conc_Cld > 0.0_dp ) THEN
        H%frac_Cl_CldA = H%Cl_conc_CldA / H%Cl_conc_Cld
        H%frac_Cl_CldC = H%Cl_conc_CldC / H%Cl_conc_Cld
        H%frac_Cl_CldG = H%Cl_conc_CldG / H%Cl_conc_Cld
+    ENDIF
+
+    ! Branching ratios for I- in each of the CldA, CldG, CldC paths
+    ! [ARM] 2024/08/01 added I here
+    IF ( H%I_Conc_Cld > 0.0_dp ) THEN
+       H%frac_I_CldA = H%I_conc_CldA / H%I_conc_Cld
+       H%frac_I_CldC = H%I_conc_CldC / H%I_conc_Cld
+       H%frac_I_CldG = H%I_conc_CldG / H%I_conc_Cld
+    ENDIF
+
+    ! Branching ratios for DOM in each of the CldA and CldC paths
+    ! [A.Moon]
+    IF ( H%DOM_Conc_Cld > 0.0_dp ) THEN
+       H%frac_DOM_CldA = H%DOM_conc_CldA / H%DOM_conc_Cld
+       H%frac_DOM_CldC = H%DOM_conc_CldC / H%DOM_conc_Cld
     ENDIF
 
     !=======================================================================
@@ -410,6 +482,7 @@ CONTAINS
     !=======================================================================
 
     ! Br- concentration in fine sea salt aerosol
+    ! 
     CALL Get_Halide_SSAConc( n_x       = C(ind_BrSALA),                      &
                              surf_area = H%aClArea,                          &
                              r_w       = H%aClRadi,                          &
@@ -420,7 +493,6 @@ CONTAINS
                              surf_area = H%xArea(12),                        &
                              r_w       = H%xRadi(12),                        &
                              conc_x    = H%Br_conc_SSC                      )
-
     ! Cl- concentration in fine sea salt aerosol
     CALL Get_Halide_SSAConc( n_x       = C(ind_SALACL),                      &
                              surf_area = H%aClArea,                          &
@@ -432,6 +504,33 @@ CONTAINS
                              surf_area = H%xArea(12),                        &
                              r_w       = H%xRadi(12),                        &
                              conc_x    = H%Cl_conc_SSC                      )
+
+    ! I- concentration in fine sea salt aerosol
+    ! [ARM] 2024/08/01 added I here
+    CALL Get_Halide_SSAConc( n_x       = C(ind_AERIA),                      &
+                             surf_area = H%aClArea,                          &
+                             r_w       = H%aClRadi,                          &
+                             conc_x    = H%I_conc_SSA                      )
+
+    ! I- concentration in coarse sea salt aerosol
+    ! [ARM] 2024/08/01 added I here
+    CALL Get_Halide_SSAConc( n_x       = C(ind_AERIC),                      &
+                             surf_area = H%xArea(12),                        &
+                             r_w       = H%xRadi(12),                        &
+                             conc_x   = H%I_conc_SSC                      )
+    ! DOM concentration in fine sea salt aerosol
+    ! [ARM] 2024/08/21 added DOM here
+    CALL Get_Halide_SSAConc( n_x       = C(ind_MOPI),             & !1 umol DOM for SOI:mol MOPI
+                             surf_area = H%aClArea,                          &
+                             r_w       = H%aClRadi,                          &
+                             conc_x    = H%DOM_conc_SSA                      )
+
+    ! DOM concentration in coarse sea salt aerosol (ratio of sea salt emitted)
+    ! [ARM] 2024/08/21 added DOM here
+    CALL Get_Halide_SSAConc( n_x       =  C(ind_MOPIc),              &!H%DOMSALC_conc_SSC
+                             surf_area = H%xArea(12),                        &
+                             r_w       = H%xRadi(12),                        &
+                             conc_x    = H%DOM_conc_SSC                      )
 
     ! NO3- concentration in fine sea salt aerosol
     CALL Get_Halide_SSAConc( n_x       = C(ind_NIT),                         &
@@ -446,7 +545,8 @@ CONTAINS
                              conc_x    = H%NIT_conc_SSC                     )
 
     !=======================================================================
-    ! Ratios of Br- to Cl-
+    ! Ratios of Br- to Cl- and I- to Cl-
+    ! [ARM] 2024/08/01 [POTENTIALLY PROBLEMATIC, REVIST]
     !=======================================================================
     IF ( H%Cl_conc_Cld > 0.0_dp ) THEN
        H%Br_over_Cl_Cld = H%Br_conc_Cld / H%Cl_conc_Cld   ! in gas, in-cloud
@@ -459,7 +559,7 @@ CONTAINS
     IF ( H%Cl_conc_SSC > 0.0_dp ) THEN
        H%Br_over_Cl_SSC = H%Br_conc_SSC / H%Cl_conc_SSC  ! in coarse sea salt
     ENDIF
-
+   
     !=======================================================================
     ! Fraction of SALACL in total fine sea salt
     !=======================================================================
@@ -479,12 +579,13 @@ CONTAINS
 ! !IROUTINE: Get_Halide_CldConc
 !
 ! !DESCRIPTION: Subroutine GET\_HALIDE\_CLDCONC returns the in-cloud
-!  concentration of bromide and chloride (Br- and Cl-).
+!  concentration of bromide,chloride, and iodide (Br- and Cl-).
+! ! [ARM] 2024/08/01 added HI and i_conc here
 !\\
 !\\
 ! !INTERFACE:
 !
-  SUBROUTINE Get_Halide_CldConc( H, HBr, HCl, br_conc, cl_conc )
+  SUBROUTINE Get_Halide_CldConc( H, HBr, HCl, HI, br_conc, cl_conc, i_conc )
 !
 ! !USES:
 !
@@ -496,11 +597,15 @@ CONTAINS
     TYPE(HetState), INTENT(IN)  :: H          ! Hetchem State object
     REAL(dp),       INTENT(IN)  :: HBr        ! HBr- concentration [#/cm3]
     REAL(dp),       INTENT(IN)  :: HCl        ! HCl- concentration [#/cm3]
+    REAL(dp),       INTENT(IN)  :: HI         ! HI- concentration [#/cm3] [A.Moon]
+!    REAL(dp),       INTENT(IN)  :: HDOM       ! DOM concentration [#/cm3] [A.Moon]
 !
 ! !OUTPUT PARAMETERS:
 !
     REAL(dp),       INTENT(OUT) :: Br_conc    ! Br conc [M/kg water]
     REAL(dp),       INTENT(OUT) :: Cl_conc    ! Cl conc [M/kg water]
+    REAL(dp),       INTENT(OUT) :: I_conc     ! I conc [M/kg water] [A.Moon]
+!    REAL(dp),       INTENT(OUT) :: DOM_conc     ! I conc [M/kg water] [A.Moon]
 !EOP
 !------------------------------------------------------------------------------
 !BOC
@@ -530,6 +635,8 @@ CONTAINS
     IF ( V_tot < 1.0e-20_dp ) THEN
        Br_conc = 0.0_dp
        Cl_conc = 0.0_dp
+       I_conc  = 0.0_dp
+!       DOM_conc = 0.0_dp
        RETURN
     ENDIF
 
@@ -554,6 +661,30 @@ CONTAINS
                             L2G    =  L2G                                   )
     F_L = L2G / ( 1.0_dp + L2G )
     Br_conc = F_L * HBr / ( V_tot * H%AVO * 1.0e-3_dp )
+
+    ! Iodide (mol/L)
+    ! [A.Moon]
+    CALL Compute_L2G_Local( K0     =  7.5e-1_dp,  CR = 10200.0_dp,           &
+                            pKa    = -9.0_dp,     TK = TEMP,                 &
+                            H2OLIQ =  V_tot,      pH = H%pHCloud,            &
+                            L2G    =  L2G                                   )
+    F_L = L2G / ( 1.0_dp + L2G )
+    I_conc = F_L * HI / ( V_tot * H%AVO * 1.0e-3_dp )
+
+    ! DOM (mol/L)
+    ! [A.Moon]
+    !K0 [partitioning of DOM between gas to liquid] assume 10% of DOM makes it into the cloud
+    !CR [concentration scaling factor] 1000-10,000 mol/L Meskhidze, N., et al. (2005), assume like chloride
+    !pKa [acid dissociation constant] range 4-5 Assume primary marine organics weak acid
+    !Facchini et al. (2008) suggests PMA is carboxylic acid-rich (4.5-5 pKa)
+    ! Keene et al. (2007) acetic (4.76) and formic acids (3.745) have pKa 4-5
+!    CALL Compute_L2G_Local( K0     =  1.0_dp,    CR = 1000.0_dp,     & 
+!                            pKa    = -4.5_dp,     TK = TEMP,          & 
+!                            H2OLIQ =  V_tot,      pH = H%pHCloud,     &
+!                            L2G    =  L2G                             )
+!    F_L = L2G / ( 1.0_dp + L2G )
+!    DOM_conc = HDOM 
+
 
   END SUBROUTINE Get_Halide_CldConc
 !EOC

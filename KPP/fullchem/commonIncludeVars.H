@@ -104,10 +104,10 @@
   !$OMP THREADPRIVATE( H_PLUS )
 
   ! Enhanced sulfate production from SO2 oxidation by HOBr, HOCl, 
-  ! and O3 in size-resolved cloud droplets [cm3/molec/s]
-  ! -- Becky Alexander (30 Jan 2023)
-  REAL(dp) :: SRHOBr, SRHOCl, SRO3	
-  !$OMP THREADPRIVATE( SRHOBr, SRHOCl, SRO3 )
+  ! HOI, and O3 in size-resolved cloud droplets [cm3/molec/s]
+  ! -- Becky Alexander (30 Jan 2023, 5 July 2024)
+  REAL(dp) :: SRHOBr, SRHOCl, SRO3, SRHOI
+  !$OMP THREADPRIVATE( SRHOBr, SRHOCl, SRHOI, SRO3 )
   
   TYPE, PUBLIC :: HetState
      REAL(dp) :: AVO            ! Avogadro's constant [molec/mol]
@@ -131,25 +131,46 @@
      REAL(dp) :: Br_over_Cl_Cld ! Br/Cl ratio in cloud
      REAL(dp) :: Br_over_Cl_SSA ! Br/Cl ratio in fine sea salt
      REAL(dp) :: Br_over_Cl_SSC ! Br/Cl ratio in coarse sea salt
+     REAL(dp) :: I_over_Cl_Cld  ! I/Cl ratio in cloud
+     REAL(dp) :: I_over_Cl_SSA  ! I/Cl ratio in fine sea salt
+     REAL(dp) :: I_over_Cl_SSC  ! I/Cl ratio in coarse sea salt
      REAL(dp) :: Cl_conc_CldA   ! Cl- in cloud (A=fine SSA) [mol/kg H2O]
      REAL(dp) :: Cl_conc_CldC   ! Cl- in cloud (C=coarse SSA) [mol/kg H2O]
      REAL(dp) :: Cl_conc_CldG   ! Cl- in cloud (G=gas-phase) [mol/kg H2O]
      REAL(dp) :: Cl_conc_Cld    ! Cl- total = A + C + G
      REAL(dp) :: Cl_conc_SSA    ! Cl- in fine   sea salt [mol/kg H2O]
      REAL(dp) :: Cl_conc_SSC    ! Cl- in coarse sea salt [mol/kg H2O]
+     REAL(dp) :: I_conc_CldA    ! I- in cloud (A=fine SSA) [mol/kg H2O]
+     REAL(dp) :: I_conc_CldC    ! I- in cloud (C=coarse SSA) [mol/kg H2O]
+     REAL(dp) :: I_conc_CldG    ! I- in cloud (G=gas-phase) [mol/kg H2O]
+     REAL(dp) :: I_conc_Cld     ! I- total = A + C + G
+     REAL(dp) :: I_conc_SSA     ! I- in fine   sea salt [mol/kg H2O]
+     REAL(dp) :: I_conc_SSC     ! I- in coarse sea salt [mol/kg H2O]
+     REAL(dp) :: DOM_conc_CldA  ! DOM in cloud (A=fine SSA) [mol/kg H2O]
+     REAL(dp) :: DOM_conc_CldC  ! DOM in cloud (C=coarse SSA) [mol/kg H2O]
+     REAL(dp) :: DOM_conc_Cld   ! DOM in cloud  [mol/kg H2O]
+     REAL(dp) :: DOM_conc_SSA   ! DOM in fine aerosol [mol/kg H2O]
+     REAL(dp) :: DOM_conc_SSC   ! DOM in coarse sea salt [mol/kg H2O]
+     REAL(dp) :: DOMSALC_conc_SSC  ! DOM in coarse sea salt [mol/kg H2O]
      REAL(dp) :: cldFr          ! Cloud fraction
      REAL(dp) :: clearFr        ! Clear sky fraction
-     REAL(dp) :: frac_Br_CldA   ! Frac of Br- in fine SSA(in cloud)
-     REAL(dp) :: frac_Br_CldC   ! Frac of Br- in coarse SSA (in cloud)
-     REAL(dp) :: frac_Br_CldG   ! Frac of Br- in gas phase
+     REAL(dp) :: frac_Br_CldA   ! Frac of Br- from fine SSA(in cloud)
+     REAL(dp) :: frac_Br_CldC   ! Frac of Br- from coarse SSA (in cloud)
+     REAL(dp) :: frac_Br_CldG   ! Frac of Br- from gas phase
      REAL(dp) :: frac_Cl_CldA   ! Frac of Cl- in fine SSA (in cloud)
      REAL(dp) :: frac_Cl_CldC   ! Frac of Cl- in coarse SSA (in cloud)
      REAL(dp) :: frac_Cl_CldG   ! Frac of Cl- in gas phase
+     REAL(dp) :: frac_I_CldA    ! Frac of I- in fine SSA (in cloud)
+     REAL(dp) :: frac_I_CldC    ! Frac of I- in coarse SSA (in cloud)
+     REAL(dp) :: frac_I_CldG    ! Frac of I- in gas phase
+     REAL(dp) :: frac_DOM_CldA  ! Frac of DOM in fine SSA (in cloud)
+     REAL(dp) :: frac_DOM_CldC  ! Frac of DOM in coarse SSA (in cloud)
      REAL(dp) :: frac_HSO3_aq   ! HSO3_aq / ( HSO3_aq + SO3_aq )
      REAL(dp) :: frac_SALACL    ! Frac of SALACL / total fine sea salt
      REAL(dp) :: frac_SO3_aq    ! SO3_aq  / ( HSO3_aq + SO3_aq )
      REAL(dp) :: fupdateHOBr    ! Correction factor - HOBr
      REAL(dp) :: fupdateHOCl    ! Correction factor - HOCl
+     REAL(dp) :: fupdateHOI     ! Correction factor - HOI
      REAL(dp) :: gamma_HO2      ! Uptake probability for HO2  [1]
      REAL(dp) :: H2O            ! H2O concentration
      REAL(dp) :: HBr_theta      ! HBr theta for uptake on ice

@@ -418,6 +418,7 @@ CONTAINS
 !
     USE fullchem_RateLawFuncs, ONLY : HOBrUptkByHSO3m, HOBrUptkBySO3mm
     USE fullchem_RateLawFuncs, ONLY : HOClUptkByHSO3m, HOClUptkBySO3mm
+    USE fullchem_RateLawFuncs, ONLY : HOIUptkByHSO3m,  HOIUptkBySO3mm
     USE gckpp_Global
     USE gckpp_Parameters
     USE gckpp_Precision
@@ -477,8 +478,8 @@ CONTAINS
     REAL(dp)              :: CVF,        R1,        R2
     REAL(dp)              :: XX,         FC,        LST
     REAL(dp)              :: XX1,        XX2,       XX3
-    REAL(dp)              :: XX4,        XX5,       GNH3
-    REAL(dp)              :: SR,         DENOM
+    REAL(dp)              :: XX4,        XX5,       XX6
+    REAL(dp)              :: GNH3,       SR,        DENOM
 
     ! Pointers
     REAL(fp), POINTER     :: AD(:,:,:)
@@ -515,6 +516,7 @@ CONTAINS
     SR     =  0.0_dp
     SRHOBr =  0.0_dp
     SRHOCl =  0.0_dp
+    SRHOI  =  0.0_dp
     SRO3   =  0.0_dp
     W      =  0.0_dp
     XX     =  0.0_dp  ! All XX* in units of [v/v/timestep]
@@ -523,6 +525,7 @@ CONTAINS
     XX3    =  0.0_dp
     XX4    =  0.0_dp
     XX5    =  0.0_dp
+    XX6    =  0.0_dp
 
     ! FC is guaranteed to be > 1e-4, because HET_DROP_CHEM
     ! is not called otherwise (bmy, 07 Oct 2021)
@@ -622,8 +625,31 @@ CONTAINS
        XX5 = XX5 + WhenExpCantBeDone( R1, R2, K, DTCHEM )
     ENDIF
 
+    ! HSO3- + HOI
+    R1  = C(ind_SO2) * CVF * State_Chm%HSO3_aq(I,J,L)
+    R2  = C(ind_HOI)  * CVF
+    K   = HOIUptkByHSO3m(State_Het) / CVF
+    Arg = ( R1 - R2 ) * ( K * DTCHEM )
+    IF ( IsSafeExp( Arg ) .and. ABS( Arg ) > 0.0_dp ) THEN
+       XX  = EXP( Arg )
+       XX6 = ( R1 * R2 ) * ( XX - 1.0_fp ) / ( ( R1 * XX ) - R2 )
+    ELSE
+       XX6 = WhenExpCantBeDone( R1, R2, K, DTCHEM )
+    ENDIF
+
+    ! SO3-- + HOI (add to HSO3- + HOI rate)
+    R1  = C(ind_SO2) * CVF * State_Chm%SO3_aq(I,J,L)
+    K   = HOIUptkBySO3mm(State_Het) / CVF
+    Arg = ( R1 - R2 ) * ( K * DTCHEM )
+    IF ( IsSafeExp( Arg ) .and. ABS( Arg ) > 0.0_dp ) THEN
+       XX  = EXP( Arg )
+       XX6 = XX6 + ( ( R1 * R2 ) * ( XX - 1.0_dp ) / ( ( R1 * XX ) - R2 ) )
+    ELSE
+       XX6 = XX6 + WhenExpCantBeDone( R1, R2, K, DTCHEM )
+    ENDIF
+
     ! Sum of all rates
-    LST = XX1 + XX2 + XX3 + XX4 + XX5
+    LST = XX1 + XX2 + XX3 + XX4 + XX5 + XX6
 
     !### Debug print
     !IF (I .eq. 12 .and. J .eq. 7 .and. L .eq. 1) THEN
@@ -636,7 +662,8 @@ CONTAINS
        XX3 = ( R1 * XX3 ) / LST
        XX4 = ( R1 * XX4 ) / LST
        XX5 = ( R1 * XX5 ) / LST
-       LST = XX1 + XX2 + XX3 + XX4 + XX5
+       XX6 = ( R1 * XX6 ) / LST
+       LST = XX1 + XX2 + XX3 + XX4 + XX5 + XX6
      ENDIF
 
     ! Convert gas phase concentrations from [v/v] to [pptv]
@@ -772,12 +799,14 @@ CONTAINS
     SRO3   = SR * SafeDiv( XX2, DENOM, 0.0_fp )
     SRHOCl = SR * SafeDiv( XX4, DENOM, 0.0_fp )
     SRHOBr = SR * SafeDiv( XX5, DENOM, 0.0_fp )
+    SRHOI  = SR * SafeDiv( XX6, DENOM, 0.0_fp )
     
     ! Convert this rate to a second order rate constant for use in KPP
     ! Make sure division can be done safely
     SRO3   = SafeDiv( SRO3,   ( C(ind_SO2) * C(ind_O3  ) ), 0.0_dp )
     SRHOCl = SafeDiv( SRHOCl, ( C(ind_SO2) * C(ind_HOCl) ), 0.0_dp )
     SRHOBr = SafeDiv( SRHOBr, ( C(ind_SO2) * C(ind_HOBr) ), 0.0_dp )
+    SRHOI  = SafeDiv( SRHOI,  ( C(ind_SO2) * C(ind_HOI ) ), 0.0_dp )
  
     ! Free pointers
     AD     => NULL()
@@ -973,6 +1002,8 @@ CONTAINS
     REAL(fp)              :: L6,L6S,L6_1,L6S_1      !XW
     REAL(fp)              :: fupdateHOCl_0  !XW
     REAL(fp)              :: HCHOCl, KHOCl, f_srhocl, HOCl0 !XW
+
+
 
     REAL(fp)              :: KaqHCHO, KaqHMS, KaqHMS2, HMSc ! JMM, MSL
 

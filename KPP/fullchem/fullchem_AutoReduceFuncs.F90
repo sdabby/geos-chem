@@ -65,7 +65,17 @@ CONTAINS
 
     ! New halogens auto-reduce list hplin 01/27/22, 03/02/22
     ! based off Shen et al. 2020 GMD Table 1, lines 10, 11, 12
-    keepSpcActive(ind_AERI  ) = .TRUE.  ! Iodine on aerosol
+    keepSpcActive(ind_AERIA  ) = .TRUE.   ! fine mode Iodide on aerosol, replaced AERI and ISALA with AERIA
+    keepSpcActive(ind_AERIC  ) = .True.   !coarse mode iodide on aerosol, replaced ISALC with AERIC
+    keepSpcActive(ind_IO3A  ) = .TRUE.    ! fine mode Iodate on aerosol, replaced AERI and ISALA with AERIA
+    keepSpcActive(ind_IO3C  ) = .True.    !coarse mode Iodate on aerosol, replaced ISALC with AERIC
+!    keepSpcActive(ind_DOMSALA ) = .True.  !Fine dissolved organic matter for iodine chem
+!    keepSpcActive(ind_DOMSALC ) = .True.  !Coarse dissolved organic matter for iodine chem
+!    keepSpcActive(id_SALC) = .True.       !Sea salt to calculate ratio of DOM for SOI chem
+    keepSpcActive(ind_MOPI) = .True.       !primary fine marine organic aerosol (soluble)
+    keepSpcActive(ind_MOPIc) = .True.      !primary coarse marine organic aerosol (soluble)
+    keepSpcActive(ind_SOIA )    = .True.     !Fine soluble organic iodine
+    keepSpcActive(ind_SOIC )    = .True.     !Coarse soluble organic iodine
     keepSpcActive(ind_Br    ) = .TRUE.
     keepSpcActive(ind_Br2   ) = .TRUE.
     keepSpcActive(ind_BrCl  ) = .TRUE.
@@ -91,8 +101,6 @@ CONTAINS
     keepSpcActive(ind_IO    ) = .TRUE.
     keepSpcActive(ind_I2O2  ) = .TRUE.
     keepSpcActive(ind_HI    ) = .TRUE.
-    keepSpcActive(ind_ISALA ) = .TRUE.
-    keepSpcActive(ind_ISALC ) = .TRUE.
     keepSpcActive(ind_I2O4  ) = .TRUE.
     keepSpcActive(ind_I2O3  ) = .TRUE.
     keepSpcActive(ind_INO   ) = .TRUE.
