@@ -156,6 +156,7 @@ MODULE Species_Mod
      ! Wetdep parameters, aerosol-phase species
      LOGICAL            :: WD_Is_H2SO4      ! Flag to denote H2SO4 wetdep
      LOGICAL            :: WD_Is_HNO3       ! Flag to denote HNO3 wetdep
+     LOGICAL            :: WD_Is_HIO3       ! Flag to denote HIO3 wetdep
      LOGICAL            :: WD_Is_SO2        ! Flag to denote SO2 wetdep
      LOGICAL            :: WD_CoarseAer     ! T=coarse aerosol; F=fine aerosol
      REAL(fp)           :: WD_AerScavEff    ! Aerosol scavenging efficiency
@@ -405,6 +406,7 @@ CONTAINS
     Spc%WD_CoarseAer    = MISSING_BOOL
     Spc%WD_Is_H2SO4     = MISSING_BOOL
     Spc%WD_Is_HNO3      = MISSING_BOOL
+    Spc%WD_Is_HIO3      = MISSING_BOOL
     Spc%WD_Is_SO2       = MISSING_BOOL
     Spc%WD_LiqAndGas    = MISSING_BOOL
 
@@ -685,6 +687,10 @@ CONTAINS
 
           IF ( ThisSpc%WD_Is_HNO3 ) THEN
              WRITE( 6, 130 ) "WD_Is_HNO3     ",  ThisSpc%WD_Is_HNO3
+          ENDIF
+
+          IF ( ThisSpc%WD_Is_HIO3 ) THEN
+             WRITE( 6, 130 ) "WD_Is_HIO3     ",  ThisSpc%WD_Is_HIO3
           ENDIF
 
           IF ( ThisSpc%WD_Is_SO2 ) THEN

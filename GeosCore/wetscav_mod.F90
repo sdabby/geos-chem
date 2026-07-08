@@ -43,9 +43,11 @@ MODULE WETSCAV_MOD
 
   PRIVATE :: WASHFRAC_LIQ_GAS
   PRIVATE :: WASHFRAC_HNO3
+  PRIVATE :: WASHFRAC_HIO3
   PRIVATE :: GET_VUD
 #ifdef LUO_WETDEP
   PRIVATE :: WASHFRAC_HNO3LUO
+  PRIVATE :: WASHFRAC_HIO3LUO
   PRIVATE :: WASHFRAC_FINE_AEROSOLLUOPO
   PRIVATE :: WASHFRAC_FINE_AEROSOLLUOPI
   PRIVATE :: WASHFRAC_COARSE_AEROSOLLUO
@@ -103,6 +105,7 @@ MODULE WETSCAV_MOD
   INTEGER             :: id_SF01
   INTEGER             :: id_SO2
   INTEGER             :: id_SO4
+  INTEGER             :: id_HIO3
 
 CONTAINS
 !EOC
@@ -714,6 +717,7 @@ CONTAINS
     ! %%% SPECIAL CASE %%%
     ! SO2 scavenges like an aerosol although it is considered
     ! to be a gas-phase species elsewhere (e.g. dry deposition)
+    ! [A.Moon] allow HIO3 to be scavenged like an aerosol
     !=================================================================
 #ifdef LUO_WETDEP
     !--------------------------------------------------------------
@@ -766,6 +770,7 @@ CONTAINS
        ENDDO
        ENDDO
        ENDDO
+
 #else
     IF ( SpcInfo%WD_Is_SO2 ) THEN
 
@@ -1296,10 +1301,11 @@ CONTAINS
     ! %%% SPECIAL CASE %%%
     !=================================================================
     ! Compute rainout fraction for soluble gas-phase species
-    ! (except for HNO3 and H2SO4 which scavenge like aerosols)
+    ! (except for HNO3, HIO3, and H2SO4 which scavenge like aerosols)
     !=================================================================
     IF ( SpcInfo%Is_Gas                 .and. &
          ( .not. SpcInfo%WD_Is_HNO3 )   .and. &
+         ( .not. SpcInfo%WD_Is_HIO3 )   .and. &
          ( .not. SpcInfo%WD_Is_H2SO4 ) ) THEN
 
        LIQCLD = p_CLDLIQ / MAX(1.D-4,State_Met%CLDF(I,J,L))
@@ -1316,7 +1322,7 @@ CONTAINS
 
     !=================================================================
     ! Compute rainout fraction for aerosol species
-    ! (including HNO3 and H2SO4 which scavenge like aerosols)
+    ! (including HNO3, HIO3, and H2SO4 which scavenge like aerosols)
     !=================================================================
     ELSE
 
@@ -1324,6 +1330,32 @@ CONTAINS
        RAINFRAC = GET_RAINFRAC( K_RAIN, F, DT )
 
        IF(SpcInfo%WD_Is_HNO3)THEN
+
+         IF(p_T<237.D0)THEN
+         IF(p_T>185.D0)THEN
+           RAINFRAC = (MAX(0.d0,State_Met%QI(I,J,L))+&
+                       MAX(0.d0,State_Met%QL(I,J,L)))*&
+                       State_Met%AIRDEN(I,J,L)*1.D-3*&
+                       (SpcInfo%MW_g/18.D0)/&
+                       MAX(1.D-4,State_Met%CLDF(I,J,L))*&
+                       (10.D0**(-26.4641D0*&
+                       (1.00155D0**p_T)+30.6534D0))
+           RAINFRAC = RAINFRAC/&
+                      MAX(1.D-30,(State_Chm%Species(N)%Conc(I,J,L)*&
+                          28.9644d0/SpcInfo%MW_g/&
+                         (State_Met%AIRDEN(I,J,L)*&
+                          State_Met%BXHEIGHT(I,J,L))))
+
+           RAINFRAC = MAX(0.D0,MIN(1.D0,RAINFRAC))
+         ELSE
+           CALL APPLY_RAINOUT_EFF( p_T, SpcInfo, RAINFRAC )
+         ENDIF
+         ELSE
+           CALL APPLY_RAINOUT_EFF( p_T, SpcInfo, RAINFRAC )
+         ENDIF
+
+       !Wet Dep HIO3 same as HNO3
+       IF(SpcInfo%WD_Is_HIO3)THEN
 
          IF(p_T<237.D0)THEN
          IF(p_T>185.D0)THEN
@@ -1416,6 +1448,7 @@ CONTAINS
     !=================================================================
     ELSE IF ( SpcInfo%Is_Gas                 .and. &
               ( .not. SpcInfo%WD_Is_HNO3 )   .and. &
+              ( .not. SpcInfo%WD_Is_HIO3 )   .and. &
               ( .not. SpcInfo%WD_Is_H2SO4 ) ) THEN
 
        ! Compute Ki, the loss rate of a gas-phase species from
@@ -1743,6 +1776,14 @@ CONTAINS
        ! Get washout fraction
        WASHFRAC = WASHFRAC_HNO3LUO( DT, F, PP, TK )
 
+    ELSE ( SpcInfo%WD_Is_HIO3 ) THEN
+
+       ! Washout is a kinetic process
+       KIN      = .TRUE.
+
+       ! Get washout fraction
+       WASHFRAC = WASHFRAC_HIO3LUO( DT, F, PP, TK )
+
     !=================================================================
     ! %%% LUO WETDEP ONLY %%%
     ! %%% SPECIAL CASE    %%%
@@ -1788,6 +1829,16 @@ CONTAINS
 
        ! Get washout fraction
        WASHFRAC = WASHFRAC_HNO3( DT, F, PP, TK )
+
+    ! HIO3 same as HNO3
+    ELSE IF ( SpcInfo%WD_Is_HIO3 ) THEN
+
+       ! Washout is a kinetic process
+       KIN      = .TRUE.
+
+       ! Get washout fraction
+       WASHFRAC = WASHFRAC_HIO3( DT, F, PP, TK )
+
 
     !=================================================================
     ! %%% DEFAULT WETDEP SCHEME %%%
@@ -2324,6 +2375,21 @@ CONTAINS
     ENDIF
 
     END FUNCTION WASHFRAC_HNO3LUO
+
+    ! Same washfrac for HIO3 as HNO3
+ !   IF ( F > 0e+0_fp ) THEN
+ !      IF ( TK >= 248e+0_fp ) THEN
+ !         RATE = 2.D0*((PP/F)**0.62)
+ !      ELSE
+ !         RATE = 2.D0*((PP/F)**0.62)/5.d0
+ !      ENDIF
+ !         WASHFRAC = F * (1e+0_fp - EXP( - RATE * DT ))
+ !   ELSE
+ !      WASHFRAC = 0e+0_fp
+ !   ENDIF
+
+  !  END FUNCTION WASHFRAC_HIO3LUO
+
 !EOC
 !------------------------------------------------------------------------------
 !                  GEOS-Chem Global Chemical Transport Model                  !
@@ -2639,6 +2705,70 @@ CONTAINS
     ENDIF
 
   END FUNCTION WASHFRAC_HNO3
+
+
+  FUNCTION WASHFRAC_HIO3( DT, F, PP, TK ) RESULT( WASHFRAC )
+!
+! !INPUT PARAMETERS:
+!
+    REAL(fp), INTENT(IN) :: DT        ! Timestep of washout event [s]
+    REAL(fp), INTENT(IN) :: F         ! Fraction of grid box that is
+                                      !  precipitating [unitless]
+    REAL(fp), INTENT(IN) :: PP        ! Precip rate thru bottom of grid
+                                      !  box (I,J,L)  [cm3 H2O/cm2 air/s]
+    REAL(fp), INTENT(IN) :: TK        ! Temperature in grid box [K]
+!
+! !RETURN VALUE:
+!
+    REAL(fp)             :: WASHFRAC  ! Fraction of soluble species
+!
+! !REVISION HISTORY:
+!  See https://github.com/geoschem/geos-chem for complete history
+!EOP
+!------------------------------------------------------------------------------
+!BOC
+!
+! !DEFINED PARAMETERS:
+!
+    REAL(fp), PARAMETER :: K_WASH = 1.0_fp  ! First order washout rate
+                                              ! constant [cm^-1].
+#ifdef MODEL_GEOS
+    ! For online GEOS model only, apply for T >= 240 K (cf. Eric Fleming)
+    REAL(fp), PARAMETER :: TK_THRESHOLD = 240.0_fp
+#else
+    ! Otherwise set temperature threshold T >= 268 K
+    REAL(fp), PARAMETER :: TK_THRESHOLD = 268.0_fp
+#endif
+!
+! !LOCAL VARIABLES:
+!
+
+    !=================================================================
+    ! WASHFRAC_HIO3 begins here!
+    !=================================================================
+    IF ( TK >= TK_THRESHOLD ) THEN
+
+       !------------------------
+       ! T >= 268K: Do washout
+       !------------------------
+       IF ( F > 0e+0_fp ) THEN
+          ! Default scheme
+          WASHFRAC = F * ( 1e+0_fp - EXP( -K_WASH * (PP / F) * DT) )
+       ELSE
+          WASHFRAC = 0e+0_fp
+       ENDIF
+
+    ELSE
+
+       !------------------------
+       ! T < threshold: No washout
+       !------------------------
+       WASHFRAC = 0e+0_fp
+
+    ENDIF
+
+  END FUNCTION WASHFRAC_HIO3
+
 #ifdef APM
 !------------------------------------------------------------------------------
 !                  GEOS-Chem Global Chemical Transport Model                  !

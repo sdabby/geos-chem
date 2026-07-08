@@ -200,6 +200,8 @@ CONTAINS
     REAL(dp)               :: RCNTRL (20)
     REAL(dp)               :: RSTATE (20)
     REAL(dp)               :: C_before_integrate(NSPEC)
+    REAL(fp)               :: Before(State_Grid%NX, State_Grid%NY,           &
+                                     State_Grid%NZ, State_Chm%nAdvect       )
 
     ! For tagged CO saving
     REAL(fp)               :: LCH4, PCO_TOT, PCO_CH4, PCO_NMVOC
@@ -556,9 +558,10 @@ CONTAINS
        K_CLD     = 0.0_dp                   ! Sulfur in-cloud rxn het rates
        K_MT      = 0.0_dp                   ! Sulfur sea salt rxn het rates
        CFACTOR   = 1.0_dp                   ! KPP conversion factor
-       SRO3      = 0.0_dp                   ! Enhanced sulfate production of
-       SRHOBr    = 0.0_dp                   !  O3, HOBr, HCl in size-resolved
-       SRHOCl    = 0.0_dp                   !  cloud droplets
+       SRO3      = 0.0_dp                   ! Enhanced sulfate production by
+       SRHOBr    = 0.0_dp                   ! O3, HOBr, HOCl, HOI oxidation in
+       SRHOCl    = 0.0_dp                   ! size-resolved
+       SRHOI     = 0.0_dp                   ! cloud droplets
 #ifdef MODEL_CLASSIC
 #ifndef NO_OMP
        Thread    = OMP_GET_THREAD_NUM() + 1 ! OpenMP thread number
