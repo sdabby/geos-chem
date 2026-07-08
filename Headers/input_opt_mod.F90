@@ -533,8 +533,8 @@ CONTAINS
     !
     ! Set to large placeholder values
     !----------------------------------------
-    Input_Opt%Max_Families           = 250
-    Input_Opt%Max_AdvectSpc          = 600
+    Input_Opt%Max_Families           = 999
+    Input_Opt%Max_AdvectSpc          = 1200
 
     !----------------------------------------
     ! SIMULATION MENU fields
