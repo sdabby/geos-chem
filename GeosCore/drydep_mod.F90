@@ -711,8 +711,10 @@ CONTAINS
     USTARWater = 0.0345_f8*USTAR !waterside friction velocity
 
     Iodide = IODIDE_IN*1.0E-9_f8 ! Convert from nM to M
-
-    a = Iodide*EXP((-8772.2/TEMPK)+51.5) !chemical reactivity
+    ! Pound had this commented out, leaving for consistency [A.Moon]
+    !a = Iodide*EXP((-8772.2/TEMPK)+51.5) !chemical reactivity
+    ! New equation from Pound et al. (2024)
+    a = Iodide*2.6E11*EXP((-10600/(TEMPK*8.31))) !chemical reactivity
 
     D = 1.1E-6*EXP(-1896.0/TEMPK) ! diffusivity
 

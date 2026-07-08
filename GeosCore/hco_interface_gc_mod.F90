@@ -124,6 +124,7 @@ MODULE HCO_Interface_GC_Mod
   REAL(hp), POINTER :: H_FRCLND    (:,:)
   REAL(hp), POINTER :: H_MODISLAI  (:,:)
   REAL(hp), POINTER :: H_CNV_FRC   (:,:)
+  REAL(hp), POINTER :: H_IODIDE    (:,:)
   INTEGER, POINTER  :: H_TropLev   (:,:)
 
   REAL(hp), POINTER :: H_TROPP     (:,:)
@@ -1565,6 +1566,13 @@ CONTAINS
          H_TropLev = 0.0e0_hp
       ENDIF
 
+      IF ( ExtState%IODIDE%DoUse ) THEN
+         ALLOCATE( H_IODIDE( IMh, JMh ), STAT=RC )
+         CALL GC_CheckVar( 'hco_interface_gc_mod.F90:H_IODIDE', 0, RC )
+         IF ( RC /= GC_SUCCESS ) RETURN
+         H_IODIDE = 0.0e0_hp
+      ENDIF
+
       IF ( ExtState%TROPP%DoUse ) THEN
          ALLOCATE( H_TROPP( IMh, JMh ), STAT=RC )
          CALL GC_CheckVar( 'hco_interface_gc_mod.F90:H_TROPP', 0, RC )
@@ -1804,6 +1812,7 @@ CONTAINS
 !
     USE Hcox_State_Mod, ONLY : ExtDat_Set
     USE ErrCode_Mod
+    USE Hcox_State_Mod, ONLY : Ext_State
     USE Input_Opt_Mod,  ONLY : OptInput
     USE State_Grid_Mod, ONLY : GrdState
     USE State_Met_Mod,  ONLY : MetState
@@ -1940,6 +1949,26 @@ CONTAINS
        RC     = HMRC
        ErrMsg = 'Error encountered in "ExtDat_Set( JOH_FOR_EMIS )"!'
        CALL GC_Error( ErrMsg, RC, ThisLoc, Instr )
+       RETURN
+    ENDIF
+
+    ! Sea surface iodide
+    ! moved this down [A.Moon]
+    IF ( ExtState%IODIDE%DoUse ) THEN
+      IF ( .not. Input_Opt%LIMGRID ) THEN
+        CALL ExtDat_Set( HcoState, ExtState%IODIDE, 'IODIDE', &
+                         HMRC,     FIRST,            State_Chm%Iodide )
+      ELSE
+        CALL ExtDat_Set( HcoState, ExtState%IODIDE, 'IODIDE', &
+                         HMRC,     FIRST,            H_IODIDE )
+       ENDIF
+    ENDIF
+
+    ! Trap potential errors
+    IF ( HMRC /= HCO_SUCCESS ) THEN
+       RC     = HMRC
+       ErrMsg = 'Error encountered in "ExtDat_Set( IODIDE )"!'
+       CALL GC_Error( ErrMsg, RC, ThisLoc ) 
        RETURN
     ENDIF
 
@@ -3065,6 +3094,15 @@ CONTAINS
       H_TropLev(:,:) = REGR_3DO(:,:,1)
     ENDIF
 
+    ! IODIDE
+    IF ( ExtState%IODIDE%DoUse ) THEN
+      REGR_3DI(:,:,1) = State_Chm%IODIDE(:,:)
+      CALL Regrid_MDL2HCO( Input_Opt, State_Grid, State_Grid_HCO,           &
+                           REGR_3DI,  REGR_3DO,   ZBND=1,                   & ! 2D data
+                           ResetRegrName=.true. )
+      H_IODIDE(:,:) = REGR_3DO(:,:,1)
+    ENDIF
+
     ! TROPP - requires conversion
     IF ( ExtState%TROPP%DoUse ) THEN
       REGR_3DI(:,:,1) = State_Met%TROPP(:,:) * 100.0_hp    ! hPa -> Pa
@@ -3609,6 +3647,7 @@ CONTAINS
          Input_Opt%ITS_A_CH4_SIM                                        .or. &
          Input_Opt%ITS_A_MERCURY_SIM                                    .or. &
          Input_Opt%ITS_A_POPS_SIM                                       .or. &
+         Input_Opt%ITS_A_TAGCH4_SIM                                     .or. &
          Input_Opt%ITS_A_TAGCO_SIM                                      .or. &
          Input_Opt%ITS_A_TAGO3_SIM                                      .or. &
          Input_Opt%ITS_A_TRACER_SIM                                     .or. &
