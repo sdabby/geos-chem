@@ -90,7 +90,7 @@ MODULE DRYDEP_MOD
 !  (14) Wesely, M. L., Parameterization of surface resistance to gaseous dry
 !        deposition in regional-scale numerical models.  Atmos. Environ., 23
 !        1293-1304, 1989.
-!  (15) Price, H., L. Jaeglé, A. Rice, P. Quay, P.C. Novelli, R. Gammon,
+!  (15) Price, H., L. Jaeglï¿½, A. Rice, P. Quay, P.C. Novelli, R. Gammon,
 !        Global Budget of Molecular Hydrogen and its Deuterium Content:
 !        Constraints from Ground Station, Cruise, and Aircraft Observations,
 !        submitted to J. Geophys. Res., 2007.
@@ -1900,8 +1900,22 @@ CONTAINS
           IF (.NOT.LDEP(K)) GOTO 190
           DO 180 LDT = 1, IREG(I,J)
              IF ( IUSE(I,J,LDT) == 0 ) GOTO 180
-             ! because of high resistance values, different rule applied for
-             ! ocean ozone
+
+             ! Because of high resistance values, a different rule
+             ! is applied for deposition of O3 to ocean.
+             ! Recompute the drydep landcover value II here,
+             ! which had been missing prior to 14.5.1.
+             !  -- Eloise Marais (07 Feb 2025)
+
+             ! Olson land type index + 1
+             IOLSON = ILAND(I,J,LDT) + 1
+
+             ! Equivalent dry deposition land type
+             II     = IDEP(IOLSON)
+
+             ! Over snow or ice, set drydep land cover type to 1
+             IF ( State_Met%isSnow(I,J) .OR. State_Met%isIce(I,J) ) II=1
+
              N_SPC = State_Chm%Map_DryDep(K)
              IF ((N_SPC .EQ. ID_O3) .AND. (II .EQ. 11)) THEN
                 RSURFC(K,LDT)= MAX(1.e+0_f8, MIN(RSURFC(K,LDT),999999.e+0_f8))
