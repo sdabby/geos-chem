@@ -1984,9 +1984,9 @@ HIO3 = IO3C
 HI = AERIA + RXN_h_HI_AERI :   IuptkBySulf1stOrd( SR_MW(ind_HI), 0.10_dp, State_Het );                      {2017/09/22; Sherwen2016b;TS,JAS,SDE; Pechyl et al. 2006; Read et al. 2008;Schweitzer et al.2000 }
 HI = AERIC + RXN_h_HI_ISALC :  IuptkBySALC1stOrd( SR_MW(ind_HI), 0.10_dp, State_Het );                      {2017/09/22; Sherwen2016b;TS,JAS,SDE; Pechyl et al. 2006; Read et al. 2008;Schweitzer et al.2000}
 HOI = AERIA
-+ RXN_h_HOI_ISALA :            IuptkByAlkSALA1stOrd( SR_MW(ind_HOI), 0.50_dp, State_Het );                  {2024/08/20; A.Moon; *ALK-only; Pechtl et al. 2006; same as HOBr}
++ RXN_h_HOI_ISALA :            IuptkByAlkSALA1stOrd( SR_MW(ind_HOI), 0.10_dp, State_Het );                  {2024/08/20; A.Moon; *ALK-only; Pechtl et al. 2006; same as HOBr}
 HOI = AERIC  
-+ RXN_h_HOI_ISALC :            IuptkByAlkSALC1stOrd( SR_MW(ind_HOI), 0.50_dp, State_Het );                  {2024/08/20; A.Moon; *ALK-only; Pechtl et al. 2006; same as HOBr}
++ RXN_h_HOI_ISALC :            IuptkByAlkSALC1stOrd( SR_MW(ind_HOI), 0.10_dp, State_Het );                  {2024/08/20; A.Moon; *ALK-only; Pechtl et al. 2006; same as HOBr}
 I2O2 = 2.000IO3A
  + RXN_h_I2O2_AERI :           IuptkBySulf1stOrd( SR_MW(ind_I2O2), 0.10_dp, State_Het );                    {2017/09/22; Sherwen2016b;TS,JAS,SDE}
 I2O2 = 2.000IO3C
