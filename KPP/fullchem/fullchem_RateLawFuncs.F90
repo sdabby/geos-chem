@@ -4570,14 +4570,14 @@ CONTAINS
     !k_HOI_DOM = 1.0e+4_dp * C_DOM * C_Hp3   !Pechtyl et al. (2005) k est. 10^5 to 10^7 M-1 s-1 
     !k_HOI_DOMc = 1.0e+5_dp * C_DOM * C_Hp4  !Needs to be high to get coarse mode
     IF ( C_Hp3 >= 10.0_dp**(-7.0_dp) ) THEN
-        k_HOI_DOM = 1.0e+5_dp * (H%DOM_conc_Cld)* C_Hp3
-        k_HOI_DOMc = 1.0e+5_dp * (H%DOM_conc_Cld) * C_Hp3 ! estimated (so it competes with recycling) + acidity
+        k_HOI_DOM = 1.0e+5_dp * C_DOM * C_Hp3
+        k_HOI_DOMc = 1.0e+5_dp * C_DOM * C_Hp4 ! estimated (so it competes with recycling) + acidity
     ELSE
         k_HOI_DOM = 0.0_dp   ! No reaction for pH>6
         k_HOI_DOMc = 0.0_dp   ! No reaction for pH>6
     ENDIF
-    k_HOI_DOM = 0.0_dp   ! turn this off temporarily
-    k_HOI_DOMc = 0.0_dp   ! No reaction for pH>6
+    !k_HOI_DOM = 0.0_dp   ! turn this off temporarily
+    !k_HOI_DOMc = 0.0_dp   ! No reaction for pH>6
 
     k_tot     = k_HOI_Cl  + k_HOI_Br + k_HOI_I + k_HOI_DOM +k_HOI_DOMc !  [A.Moon] 2024/08/01
     !
@@ -6161,7 +6161,7 @@ CONTAINS
     ! Rate constants [s-1] for O3 + halide
     k_Br = (6.3e+8_dp * EXP( -4.45e+3_dp / TEMP )) * C_Br  ! Sherwen et al. 2016, upper limit
     k_I  = 1.0e+9_dp * C_I                                 ! A. Moon, lower limit
-    !k_Br = 1e+2_dp * C_Br                          ! Haag and Hoign´e (1983),lower
+    !k_Br = 1e+2_dp * C_Br                          ! Haag and Hoignï¿½e (1983),lower
     !k_I  = 5.4e+11_dp * C_I                     ! A. Moon, upper limit
 
     k_tot = k_Br + k_I
